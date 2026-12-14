@@ -86,6 +86,13 @@ GitHub Actions runs tests, dependency auditing, and Bandit static analysis on Py
 
 Do not use this prototype for clinical decisions, emergency care, shared devices, or storing highly sensitive health information until an independent security and privacy review has been completed.
 
+## Documentation
+
+- [User guide](docs/USER_GUIDE.md) — Windows setup, vault use, backup/restore, and troubleshooting.
+- [Release checklist](docs/RELEASING.md) — release verification and publication steps.
+- [Screenshots](screenshots/README.md) — policy for adding genuine, privacy-reviewed UI captures.
+- [Citation metadata](CITATION.cff) — citation information for research and software reuse.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md). Use synthetic examples only.
