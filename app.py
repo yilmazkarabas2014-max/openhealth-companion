@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import hmac
 import io
 import json
@@ -291,9 +292,21 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.middleware("http")
+async def loopback_clients_only(request: Request, call_next):
+    client_host = request.client.host if request.client else ""
+    if client_host != "testclient":
+        try:
+            if not ipaddress.ip_address(client_host).is_loopback:
+                return JSONResponse(status_code=403, content={"detail": "This application accepts loopback connections only."})
+        except ValueError:
+            return JSONResponse(status_code=403, content={"detail": "This application accepts loopback connections only."})
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -378,6 +391,7 @@ def auth_change_password(payload: PasswordChangePayload, request: Request, respo
         _set_meta(conn, "password_salt", new_salt.hex())
         _set_meta(conn, "password_verifier", _verifier(new_key))
     token = request.cookies.get("openhealth_session")
+    SESSIONS.clear()
     if token:
         SESSIONS[token] = (new_key, time.monotonic() + SESSION_SECONDS)
     response.set_cookie("openhealth_session", token or "", max_age=SESSION_SECONDS, httponly=True, secure=False, samesite="strict", path="/")
@@ -425,6 +439,15 @@ def delete_entry(entry_id: int, request: Request):
 @app.post("/api/ai/explain")
 async def explain_term(payload: ExplainRequest, request: Request):
     _session_key(request)
+    parsed_ollama = urlsplit(OLLAMA_URL)
+    try:
+        ollama_is_loopback = parsed_ollama.hostname == "localhost" or (
+            parsed_ollama.hostname is not None and ipaddress.ip_address(parsed_ollama.hostname).is_loopback
+        )
+    except ValueError:
+        ollama_is_loopback = False
+    if parsed_ollama.scheme not in {"http", "https"} or not ollama_is_loopback or parsed_ollama.username or parsed_ollama.password:
+        raise HTTPException(status_code=503, detail="The configured Ollama endpoint must be a local loopback address.")
     prompt = (
         "Explain this health-related term in plain language for general education: "
         f"{payload.term!r}. Do not diagnose anyone, infer a condition, recommend treatment, "
@@ -494,11 +517,20 @@ def create_backup(request: Request):
 async def restore_backup(request: Request):
     key = _session_key(request)
     declared = request.headers.get("content-length")
-    if declared and int(declared) > MAX_BACKUP_BYTES:
-        raise HTTPException(status_code=413, detail="Backup file is too large.")
-    raw = await request.body()
-    if not raw or len(raw) > MAX_BACKUP_BYTES:
-        raise HTTPException(status_code=413, detail="Backup file is empty or too large.")
+    if declared:
+        try:
+            if int(declared) > MAX_BACKUP_BYTES:
+                raise HTTPException(status_code=413, detail="Backup file is too large.")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_BACKUP_BYTES:
+            raise HTTPException(status_code=413, detail="Backup file is too large.")
+        body.extend(chunk)
+    raw = bytes(body)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Backup file is empty.")
     try:
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             if set(archive.namelist()) != {"manifest.json", "database.sqlite3"} or len(archive.infolist()) != 2:
@@ -508,10 +540,12 @@ async def restore_backup(request: Request):
             if manifest_info.file_size > 4096 or database_info.file_size > MAX_BACKUP_BYTES:
                 raise ValueError("Archive member too large")
             manifest = json.loads(archive.read("manifest.json"))
+            if not isinstance(manifest, dict):
+                raise ValueError("Manifest must be an object")
             if manifest.get("format") != "openhealth-encrypted-backup" or manifest.get("version") != 1 or manifest.get("database_encrypted") is not True:
                 raise ValueError("Unsupported backup format")
             database_bytes = archive.read("database.sqlite3")
-    except (zipfile.BadZipFile, KeyError, ValueError, json.JSONDecodeError, OSError):
+    except (zipfile.BadZipFile, KeyError, ValueError, json.JSONDecodeError, OSError, RuntimeError):
         raise HTTPException(status_code=400, detail="Backup file is invalid or unsupported.")
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -529,7 +563,8 @@ async def restore_backup(request: Request):
                 raise ValueError("Backup schema mismatch")
             salt_hex = check.execute("SELECT value FROM app_meta WHERE key='password_salt'").fetchone()
             verifier = check.execute("SELECT value FROM app_meta WHERE key='password_verifier'").fetchone()
-            if not salt_hex or not verifier or not hmac.compare_digest(_verifier(key), verifier[0]):
+            crypto_version = check.execute("SELECT value FROM app_meta WHERE key='crypto_version'").fetchone()
+            if not salt_hex or not verifier or not crypto_version or crypto_version[0] != "1" or not hmac.compare_digest(_verifier(key), verifier[0]):
                 raise ValueError("Backup belongs to a different vault password")
             for row in check.execute("SELECT nonce,ciphertext FROM entries").fetchall():
                 _decrypt_record(key, row[0], row[1])
