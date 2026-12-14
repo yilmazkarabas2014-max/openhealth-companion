@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10231f">
+  <title>OpenHealth Companion</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1514;--panel:#122320;--panel2:#182e29;--line:#29443c;--text:#edf6f1;--muted:#a9beb4;--accent:#78d6ad;--danger:#ff9b91}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#18352c 0,#0b1514 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(1040px,calc(100% - 32px));margin:36px auto 72px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+    h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.1;margin:0}.tag{color:var(--accent);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
+    .notice{border:1px solid #705b35;background:#302819;color:#f6dfad;border-radius:12px;padding:12px 16px;margin:18px 0 24px}
+    .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px}.panel{background:rgba(18,35,32,.94);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 14px 40px #0003}
+    h2{font-size:1.12rem;margin:0 0 14px}label{display:block;color:var(--muted);font-size:.9rem;margin:12px 0 6px}
+    input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:#0c1916;color:var(--text)}
+    textarea{min-height:120px;resize:vertical}button{border:0;border-radius:9px;padding:10px 15px;background:var(--accent);color:#092018;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.danger{background:transparent;border:1px solid #75423e;color:var(--danger);padding:6px 10px}
+    .actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}.muted{color:var(--muted);font-size:.9rem}.status{min-height:1.5em;color:var(--accent);margin-top:10px}
+    .entries{display:grid;gap:10px}.entry{background:#0d1b18;border:1px solid var(--line);border-radius:11px;padding:13px}.entry-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.entry h3{font-size:1rem;margin:0 0 4px}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}.kind{color:var(--accent);font-size:.78rem}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+    .explanation{white-space:pre-wrap;background:#0d1b18;border-radius:10px;padding:12px;margin-top:12px}.footer{margin-top:20px;color:var(--muted);font-size:.85rem}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}main{margin-top:24px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><div><div class="tag">Local-first · Privacy-minded</div><h1>OpenHealth Companion</h1><p class="muted">Sağlık notlarınızı ve doktor görüşmesi sorularınızı tek yerde düzenleyin.</p></div><span class="muted" id="health">Bağlantı kontrol ediliyor…</span></header>
+  <div class="notice"><strong>Önemli:</strong> Bu uygulama tıbbi cihaz değildir; teşhis koymaz, tedavi önermez ve doktor görüşünün yerini tutmaz. Acil durumlarda uygulamayı kullanmak yerine acil sağlık hizmetlerine başvurun.</div>
+  <div class="grid">
+    <section class="panel">
+      <h2>Yeni kayıt</h2>
+      <form id="entry-form">
+        <label for="kind">Kayıt türü</label>
+        <select id="kind" required><option value="note">Not</option><option value="question">Doktora soru</option><option value="medication">İlaç notu</option><option value="measurement">Ölçüm</option></select>
+        <label for="title">Başlık</label><input id="title" maxlength="160" required placeholder="Örn. Kontrol randevusu">
+        <label for="body">Açıklama</label><textarea id="body" maxlength="5000" required placeholder="Kendi notunuzu yazın…"></textarea>
+        <div class="actions"><button type="submit" id="save">Kaydet</button><span class="muted">Kayıtlar bu cihazdaki SQLite veritabanında tutulur.</span></div>
+      </form>
+      <div class="status" id="form-status" role="status" aria-live="polite"></div>
+    </section>
+    <section class="panel">
+      <h2>Genel sağlık terimi açıklayıcı</h2>
+      <p class="muted">İsteğe bağlıdır. Yalnızca yazdığınız terim, yapılandırdığınız yerel Ollama servisine gönderilir. Kişisel bilgilerinizi yazmayın.</p>
+      <form id="explain-form">
+        <label for="term">Terim</label><input id="term" minlength="2" maxlength="240" required placeholder="Örn. hemoglobin">
+        <div class="actions"><button type="submit" id="explain">Yerel olarak açıkla</button></div>
+      </form>
+      <div class="status" id="ai-status" role="status" aria-live="polite"></div>
+      <div id="explanation" class="explanation" hidden></div>
+      <p class="muted">Açıklamalar genel eğitim amaçlıdır; hatalı veya eksik olabilir. Kişisel sonuçlarınızı sağlık uzmanınızla değerlendirin.</p>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:18px">
+    <div class="top" style="margin-bottom:12px"><div><h2 style="margin:0">Kayıtlarım</h2><p class="muted" style="margin:4px 0 0">Yalnızca bu uygulamaya sizin eklediğiniz kayıtlar gösterilir.</p></div>
+      <select id="filter" aria-label="Kayıtları türe göre filtrele" style="max-width:190px"><option value="">Tüm kayıtlar</option><option value="note">Not</option><option value="question">Doktora soru</option><option value="medication">İlaç notu</option><option value="measurement">Ölçüm</option></select>
+    </div>
+    <div id="entries" class="entries"><div class="empty">Kayıtlar yükleniyor…</div></div>
+    <div class="status" id="list-status" role="status" aria-live="polite"></div>
+  </section>
+  <p class="footer">Gizlilik: Veritabanı varsayılan olarak <code>data/openhealth.sqlite3</code> konumundadır ve şifrelenmez. Bu prototipi ortak veya güvenilmeyen cihazlarda kullanmayın; gerçek hasta verisiyle üretim kullanımına uygun değildir.</p>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const labels = {note:"Not",question:"Doktora soru",medication:"İlaç notu",measurement:"Ölçüm"};
+  const escapeText = (value) => String(value ?? "");
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      let message = "İstek tamamlanamadı.";
+      try { const data = await response.json(); message = data.detail || message; } catch {}
+      throw new Error(message);
+    }
+    return response.status === 204 ? null : response.json();
+  }
+  async function loadEntries() {
+    const filter = $("filter").value;
+    const url = filter ? "/api/entries?kind=" + encodeURIComponent(filter) : "/api/entries";
+    try {
+      const entries = await request(url);
+      const root = $("entries");
+      root.replaceChildren();
+      if (!entries.length) {
+        const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = "Henüz kayıt yok."; root.append(empty); return;
+      }
+      for (const entry of entries) {
+        const card = document.createElement("article"); card.className = "entry";
+        const head = document.createElement("div"); head.className = "entry-head";
+        const titleBox = document.createElement("div");
+        const kind = document.createElement("div"); kind.className = "kind"; kind.textContent = labels[entry.kind] || entry.kind;
+        const title = document.createElement("h3"); title.textContent = escapeText(entry.title);
+        titleBox.append(kind, title);
+        const remove = document.createElement("button"); remove.className = "danger"; remove.type = "button"; remove.textContent = "Sil";
+        remove.setAttribute("aria-label", escapeText(entry.title) + " kaydını sil");
+        remove.addEventListener("click", async () => {
+          if (!window.confirm("Bu kaydı silmek istiyor musunuz?")) return;
+          try { await request("/api/entries/" + entry.id, {method:"DELETE"}); await loadEntries(); $("list-status").textContent = "Kayıt silindi."; }
+          catch (error) { $("list-status").textContent = error.message; }
+        });
+        head.append(titleBox, remove);
+        const body = document.createElement("p"); body.textContent = escapeText(entry.body);
+        const date = document.createElement("div"); date.className = "muted"; date.textContent = new Date(entry.updated_at).toLocaleString();
+        card.append(head, body, date); root.append(card);
+      }
+    } catch (error) { $("entries").textContent = error.message; }
+  }
+  $("entry-form").addEventListener("submit", async (event) => {
+    event.preventDefault(); $("save").disabled = true; $("form-status").textContent = "Kaydediliyor…";
+    try {
+      await request("/api/entries", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:$("kind").value,title:$("title").value,body:$("body").value})});
+      $("entry-form").reset(); $("form-status").textContent = "Kayıt bu cihaza kaydedildi."; await loadEntries();
+    } catch (error) { $("form-status").textContent = error.message; }
+    finally { $("save").disabled = false; }
+  });
+  $("filter").addEventListener("change", loadEntries);
+  $("explain-form").addEventListener("submit", async (event) => {
+    event.preventDefault(); $("explain").disabled = true; $("ai-status").textContent = "Yerel model yanıtı bekleniyor…"; $("explanation").hidden = true;
+    try { const data = await request("/api/ai/explain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({term:$("term").value})}); $("explanation").textContent = data.explanation + "\n\n" + data.notice; $("explanation").hidden = false; $("ai-status").textContent = "Yerel açıklama hazır."; }
+    catch (error) { $("ai-status").textContent = error.message; }
+    finally { $("explain").disabled = false; }
+  });
+  request("/api/health").then(data => $("health").textContent = "● " + data.status).catch(() => $("health").textContent = "● Çevrimdışı");
+  loadEntries();
+})();
+</script>
+</body>
+</html>
