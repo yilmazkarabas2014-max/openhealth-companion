@@ -27,6 +27,7 @@ def test_home_serves_ui_and_security_headers(client):
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["cache-control"] == "no-store"
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
 
 
 def test_create_list_filter_and_delete_entry(client):
@@ -130,3 +131,27 @@ def test_explainer_handles_non_object_local_response(client, monkeypatch):
     response = client.post("/api/ai/explain", json={"term": "hemoglobin"})
     assert response.status_code == 503
     assert "Local AI is unavailable" in response.json()["detail"]
+
+
+def test_rejects_cross_origin_api_writes(client):
+    response = client.post(
+        "/api/entries",
+        headers={"Origin": "https://attacker.example"},
+        json={"kind": "note", "title": "x", "body": "y"},
+    )
+    assert response.status_code == 403
+    assert client.get("/api/entries").json() == []
+
+
+def test_allows_same_origin_api_writes(client):
+    response = client.post(
+        "/api/entries",
+        headers={"Origin": "http://testserver"},
+        json={"kind": "note", "title": "Local", "body": "Test"},
+    )
+    assert response.status_code == 201
+
+
+def test_rejects_untrusted_host(client):
+    response = client.get("/", headers={"Host": "attacker.example"})
+    assert response.status_code == 400
