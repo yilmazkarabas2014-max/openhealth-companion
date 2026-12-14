@@ -4,6 +4,8 @@ All notable changes to this project are documented here. This project is current
 
 ## Unreleased
 
+- Expanded encrypted backup restore rejection coverage for empty uploads, malformed ZIP contents, duplicate members, invalid SQLite data, tampered ciphertext, and unsupported manifest versions.
+- Verified rejected restore attempts preserve access to the currently unlocked vault's existing data.
 - Consolidated tested dependency updates for FastAPI, Uvicorn, HTTPX, cryptography, and pytest.
 - Updated GitHub Actions checkout, Python setup, and CodeQL actions.
 - Added genuine synthetic-data screenshots for vault setup and desktop/mobile dashboards.
