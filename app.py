@@ -11,6 +11,7 @@ import secrets
 import sqlite3
 import tempfile
 import threading
+import zlib
 import time
 import zipfile
 from contextlib import asynccontextmanager, contextmanager
@@ -506,8 +507,11 @@ def create_backup(request: Request):
             with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 archive.writestr("manifest.json", json.dumps(manifest, separators=(",", ":")))
                 archive.write(snapshot, "database.sqlite3")
+    backup_bytes = output.getvalue()
+    if len(backup_bytes) > MAX_BACKUP_BYTES:
+        raise HTTPException(status_code=413, detail="Vault is larger than the prototype backup limit of 25 MB.")
     return Response(
-        content=output.getvalue(),
+        content=backup_bytes,
         media_type="application/vnd.openhealth.backup+zip",
         headers={"Content-Disposition": 'attachment; filename="openhealth-encrypted-backup.ohb"'},
     )
@@ -545,7 +549,7 @@ async def restore_backup(request: Request):
             if manifest.get("format") != "openhealth-encrypted-backup" or manifest.get("version") != 1 or manifest.get("database_encrypted") is not True:
                 raise ValueError("Unsupported backup format")
             database_bytes = archive.read("database.sqlite3")
-    except (zipfile.BadZipFile, KeyError, ValueError, json.JSONDecodeError, OSError, RuntimeError):
+    except (zipfile.BadZipFile, KeyError, ValueError, json.JSONDecodeError, OSError, RuntimeError, zlib.error, EOFError):
         raise HTTPException(status_code=400, detail="Backup file is invalid or unsupported.")
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
