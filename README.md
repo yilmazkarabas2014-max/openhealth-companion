@@ -72,7 +72,7 @@ python -m compileall -q app.py tests
 python -m pytest -q
 ```
 
-GitHub Actions runs the test suite on Python 3.11 and 3.12 for pushes and pull requests to `main`.
+GitHub Actions runs tests, dependency auditing, and Bandit static analysis on Python 3.11, 3.12, and 3.13. CodeQL runs on pull requests, main-branch pushes, and a weekly schedule. Dependabot checks Python and GitHub Actions dependencies weekly. Encrypted backup files are limited to 25 MB in this prototype.
 
 ## Privacy and safety limits
 
