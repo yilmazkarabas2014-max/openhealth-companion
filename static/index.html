@@ -18,52 +18,88 @@
     button:disabled{opacity:.55;cursor:wait}.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.danger{background:transparent;border:1px solid #75423e;color:var(--danger);padding:6px 10px}
     .actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}.muted{color:var(--muted);font-size:.9rem}.status{min-height:1.5em;color:var(--accent);margin-top:10px}
     .entries{display:grid;gap:10px}.entry{background:#0d1b18;border:1px solid var(--line);border-radius:11px;padding:13px}.entry-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.entry h3{font-size:1rem;margin:0 0 4px}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}.kind{color:var(--accent);font-size:.78rem}.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
-    .explanation{white-space:pre-wrap;background:#0d1b18;border-radius:10px;padding:12px;margin-top:12px}.footer{margin-top:20px;color:var(--muted);font-size:.85rem}
+    .explanation{white-space:pre-wrap;background:#0d1b18;border-radius:10px;padding:12px;margin-top:12px}.footer{margin-top:20px;color:var(--muted);font-size:.85rem}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar button{font-size:.9rem}
+    details{margin-top:14px}summary{cursor:pointer;color:var(--accent)}.auth{max-width:520px;margin:32px auto}.hidden{display:none!important}
     @media(max-width:760px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}main{margin-top:24px}}
   </style>
 </head>
 <body>
 <main>
-  <header class="top"><div><div class="tag">Local-first · Privacy-minded</div><h1>OpenHealth Companion</h1><p class="muted">Sağlık notlarınızı ve doktor görüşmesi sorularınızı tek yerde düzenleyin.</p></div><span class="muted" id="health">Bağlantı kontrol ediliyor…</span></header>
-  <div class="notice"><strong>Önemli:</strong> Bu uygulama tıbbi cihaz değildir; teşhis koymaz, tedavi önermez ve doktor görüşünün yerini tutmaz. Acil durumlarda uygulamayı kullanmak yerine acil sağlık hizmetlerine başvurun.</div>
-  <div class="grid">
+  <header class="top"><div><div class="tag">Local-first · Encrypted vault</div><h1>OpenHealth Companion</h1><p class="muted">Sağlık notlarınızı ve doktor görüşmesi sorularınızı kendi cihazınızda düzenleyin.</p></div><span class="muted" id="health">Bağlantı kontrol ediliyor…</span></header>
+  <div class="notice"><strong>Önemli:</strong> Bu uygulama tıbbi cihaz değildir; teşhis koymaz, tedavi önermez ve doktor görüşünün yerini tutmaz. Acil durumlarda acil sağlık hizmetlerine başvurun.</div>
+
+  <section id="auth-panel" class="panel auth">
+    <h2 id="auth-title">Şifreli kasanız</h2>
+    <p id="auth-description" class="muted">Kayıtlarınıza erişmek için parolanızı girin.</p>
+    <form id="auth-form">
+      <label for="password" id="password-label">Parola</label>
+      <input id="password" type="password" minlength="14" maxlength="256" autocomplete="current-password" required>
+      <div id="confirm-wrap" class="hidden"><label for="confirm-password">Parolayı tekrar girin</label><input id="confirm-password" type="password" minlength="14" maxlength="256" autocomplete="new-password"></div>
+      <div class="actions"><button id="auth-submit" type="submit">Kasayı aç</button></div>
+    </form>
+    <div id="auth-status" class="status" role="status" aria-live="polite"></div>
+    <p class="muted">Parola sunucuda saklanmaz. Unutulursa içerik kurtarılamaz; güvenli bir yerde saklayın.</p>
+  </section>
+
+  <div id="app-content" class="hidden">
+    <div class="toolbar" style="justify-content:flex-end;margin-bottom:14px">
+      <button id="backup-button" class="secondary" type="button">Şifreli yedek indir</button>
+      <label for="restore-file" class="secondary" style="display:inline-block;margin:0;padding:10px 14px;border-radius:9px;cursor:pointer">Yedek geri yükle</label>
+      <input id="restore-file" type="file" accept=".ohb,application/vnd.openhealth.backup+zip" class="hidden">
+      <button id="logout-button" class="secondary" type="button">Kilitle</button>
+    </div>
     <section class="panel">
-      <h2>Yeni kayıt</h2>
-      <form id="entry-form">
-        <label for="kind">Kayıt türü</label>
-        <select id="kind" required><option value="note">Not</option><option value="question">Doktora soru</option><option value="medication">İlaç notu</option><option value="measurement">Ölçüm</option></select>
-        <label for="title">Başlık</label><input id="title" maxlength="160" required placeholder="Örn. Kontrol randevusu">
-        <label for="body">Açıklama</label><textarea id="body" maxlength="5000" required placeholder="Kendi notunuzu yazın…"></textarea>
-        <div class="actions"><button type="submit" id="save">Kaydet</button><span class="muted">Kayıtlar bu cihazdaki SQLite veritabanında tutulur.</span></div>
-      </form>
-      <div class="status" id="form-status" role="status" aria-live="polite"></div>
+      <h2>Parola güvenliği</h2>
+      <details>
+        <summary>Kasamın parolasını değiştir</summary>
+        <form id="password-change-form">
+          <label for="current-password">Mevcut parola</label><input id="current-password" type="password" autocomplete="current-password" required>
+          <label for="new-password">Yeni parola (en az 14 karakter)</label><input id="new-password" type="password" minlength="14" maxlength="256" autocomplete="new-password" required>
+          <div class="actions"><button type="submit">Parolayı değiştir</button></div>
+        </form>
+      </details>
+      <div id="vault-status" class="status" role="status" aria-live="polite"></div>
     </section>
-    <section class="panel">
-      <h2>Genel sağlık terimi açıklayıcı</h2>
-      <p class="muted">İsteğe bağlıdır. Yalnızca yazdığınız terim, yapılandırdığınız yerel Ollama servisine gönderilir. Kişisel bilgilerinizi yazmayın.</p>
-      <form id="explain-form">
-        <label for="term">Terim</label><input id="term" minlength="2" maxlength="240" required placeholder="Örn. hemoglobin">
-        <div class="actions"><button type="submit" id="explain">Yerel olarak açıkla</button></div>
-      </form>
-      <div class="status" id="ai-status" role="status" aria-live="polite"></div>
-      <div id="explanation" class="explanation" hidden></div>
-      <p class="muted">Açıklamalar genel eğitim amaçlıdır; hatalı veya eksik olabilir. Kişisel sonuçlarınızı sağlık uzmanınızla değerlendirin.</p>
+
+    <div class="grid" style="margin-top:18px">
+      <section class="panel">
+        <h2>Yeni kayıt</h2>
+        <form id="entry-form">
+          <label for="kind">Kayıt türü</label>
+          <select id="kind" required><option value="note">Not</option><option value="question">Doktora soru</option><option value="medication">İlaç notu</option><option value="measurement">Ölçüm</option></select>
+          <label for="title">Başlık</label><input id="title" maxlength="160" required placeholder="Örn. Kontrol randevusu">
+          <label for="body">Açıklama</label><textarea id="body" maxlength="5000" required placeholder="Kendi notunuzu yazın…"></textarea>
+          <div class="actions"><button type="submit" id="save">Kaydet</button><span class="muted">Kayıt içeriği AES-256-GCM ile şifrelenir.</span></div>
+        </form>
+        <div class="status" id="form-status" role="status" aria-live="polite"></div>
+      </section>
+      <section class="panel">
+        <h2>Genel sağlık terimi açıklayıcı</h2>
+        <p class="muted">Yalnızca yazdığınız terim, yapılandırdığınız yerel Ollama servisine gönderilir. Kişisel bilgilerinizi yazmayın.</p>
+        <form id="explain-form">
+          <label for="term">Terim</label><input id="term" minlength="2" maxlength="240" required placeholder="Örn. hemoglobin">
+          <div class="actions"><button type="submit" id="explain">Yerel olarak açıkla</button></div>
+        </form>
+        <div class="status" id="ai-status" role="status" aria-live="polite"></div>
+        <div id="explanation" class="explanation" hidden></div>
+        <p class="muted">Açıklamalar genel eğitim amaçlıdır; hatalı veya eksik olabilir. Kişisel sonuçlarınızı sağlık uzmanınızla değerlendirin.</p>
+      </section>
+    </div>
+    <section class="panel" style="margin-top:18px">
+      <div class="top" style="margin-bottom:12px"><div><h2 style="margin:0">Kayıtlarım</h2><p class="muted" style="margin:4px 0 0">Kayıtlarınız yalnızca bu cihazdaki şifreli kasada tutulur.</p></div>
+        <select id="filter" aria-label="Kayıtları türe göre filtrele" style="max-width:190px"><option value="">Tüm kayıtlar</option><option value="note">Not</option><option value="question">Doktora soru</option><option value="medication">İlaç notu</option><option value="measurement">Ölçüm</option></select>
+      </div>
+      <div id="entries" class="entries"><div class="empty">Kayıtlar yükleniyor…</div></div>
+      <div class="status" id="list-status" role="status" aria-live="polite"></div>
     </section>
   </div>
-  <section class="panel" style="margin-top:18px">
-    <div class="top" style="margin-bottom:12px"><div><h2 style="margin:0">Kayıtlarım</h2><p class="muted" style="margin:4px 0 0">Yalnızca bu uygulamaya sizin eklediğiniz kayıtlar gösterilir.</p></div>
-      <select id="filter" aria-label="Kayıtları türe göre filtrele" style="max-width:190px"><option value="">Tüm kayıtlar</option><option value="note">Not</option><option value="question">Doktora soru</option><option value="medication">İlaç notu</option><option value="measurement">Ölçüm</option></select>
-    </div>
-    <div id="entries" class="entries"><div class="empty">Kayıtlar yükleniyor…</div></div>
-    <div class="status" id="list-status" role="status" aria-live="polite"></div>
-  </section>
-  <p class="footer">Gizlilik: Veritabanı varsayılan olarak <code>data/openhealth.sqlite3</code> konumundadır ve şifrelenmez. Bu prototipi ortak veya güvenilmeyen cihazlarda kullanmayın; gerçek hasta verisiyle üretim kullanımına uygun değildir.</p>
+  <p class="footer">Şifreli kayıt içeriği AES-256-GCM ile korunur. Kayıt tarihleri ve veritabanı yapısı şifrelenmez. Yedek dosyası da şifreli veritabanını içerir; geri yüklemek için aynı kasa parolası gerekir. Parola unutulursa kurtarma anahtarı yoktur. Uygulama hâlâ tıbbi cihaz veya bağımsız denetlenmiş üretim sistemi değildir. Ortak cihazda kullanmayın.</p>
 </main>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const labels = {note:"Not",question:"Doktora soru",medication:"İlaç notu",measurement:"Ölçüm"};
-  const escapeText = (value) => String(value ?? "");
+  let setupRequired = true;
   async function request(url, options) {
     const response = await fetch(url, options);
     if (!response.ok) {
@@ -71,7 +107,33 @@
       try { const data = await response.json(); message = data.detail || message; } catch {}
       throw new Error(message);
     }
-    return response.status === 204 ? null : response.json();
+    if (response.status === 204) return null;
+    const type = response.headers.get("content-type") || "";
+    return type.includes("application/json") ? response.json() : response;
+  }
+  function showApp(visible) {
+    $("auth-panel").classList.toggle("hidden", visible);
+    $("app-content").classList.toggle("hidden", !visible);
+  }
+  async function refreshAuth() {
+    const state = await request("/api/auth/status");
+    setupRequired = state.setup_required;
+    if (state.authenticated) {
+      showApp(true);
+      await loadEntries();
+      return;
+    }
+    showApp(false);
+    $("auth-title").textContent = setupRequired ? "Şifreli kasanızı oluşturun" : "Şifreli kasanızı açın";
+    $("auth-description").textContent = setupRequired
+      ? "En az 14 karakterli, tahmin edilmesi zor bir parola belirleyin. Bu parola verilerinizi şifreler."
+      : "Kayıtlarınıza erişmek için kasa parolanızı girin.";
+    $("password-label").textContent = setupRequired ? "Yeni parola" : "Kasa parolası";
+    $("password").value = "";
+    $("password").minLength = setupRequired ? 14 : 1;
+    $("password").setAttribute("autocomplete", setupRequired ? "new-password" : "current-password");
+    $("confirm-wrap").classList.toggle("hidden", !setupRequired);
+    $("auth-submit").textContent = setupRequired ? "Şifreli kasa oluştur" : "Kasayı aç";
   }
   async function loadEntries() {
     const filter = $("filter").value;
@@ -88,27 +150,43 @@
         const head = document.createElement("div"); head.className = "entry-head";
         const titleBox = document.createElement("div");
         const kind = document.createElement("div"); kind.className = "kind"; kind.textContent = labels[entry.kind] || entry.kind;
-        const title = document.createElement("h3"); title.textContent = escapeText(entry.title);
+        const title = document.createElement("h3"); title.textContent = String(entry.title ?? "");
         titleBox.append(kind, title);
         const remove = document.createElement("button"); remove.className = "danger"; remove.type = "button"; remove.textContent = "Sil";
-        remove.setAttribute("aria-label", escapeText(entry.title) + " kaydını sil");
+        remove.setAttribute("aria-label", String(entry.title ?? "") + " kaydını sil");
         remove.addEventListener("click", async () => {
           if (!window.confirm("Bu kaydı silmek istiyor musunuz?")) return;
           try { await request("/api/entries/" + entry.id, {method:"DELETE"}); await loadEntries(); $("list-status").textContent = "Kayıt silindi."; }
           catch (error) { $("list-status").textContent = error.message; }
         });
         head.append(titleBox, remove);
-        const body = document.createElement("p"); body.textContent = escapeText(entry.body);
+        const body = document.createElement("p"); body.textContent = String(entry.body ?? "");
         const date = document.createElement("div"); date.className = "muted"; date.textContent = new Date(entry.updated_at).toLocaleString();
         card.append(head, body, date); root.append(card);
       }
     } catch (error) { $("entries").textContent = error.message; }
   }
+  $("auth-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = $("password").value;
+    if (setupRequired && password !== $("confirm-password").value) {
+      $("auth-status").textContent = "Parolalar eşleşmiyor."; return;
+    }
+    $("auth-submit").disabled = true;
+    try {
+      await request(setupRequired ? "/api/auth/setup" : "/api/auth/login", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({password})
+      });
+      $("auth-status").textContent = "Kasa açıldı.";
+      await refreshAuth();
+    } catch (error) { $("auth-status").textContent = error.message; }
+    finally { $("auth-submit").disabled = false; }
+  });
   $("entry-form").addEventListener("submit", async (event) => {
-    event.preventDefault(); $("save").disabled = true; $("form-status").textContent = "Kaydediliyor…";
+    event.preventDefault(); $("save").disabled = true; $("form-status").textContent = "Şifrelenip kaydediliyor…";
     try {
       await request("/api/entries", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:$("kind").value,title:$("title").value,body:$("body").value})});
-      $("entry-form").reset(); $("form-status").textContent = "Kayıt bu cihaza kaydedildi."; await loadEntries();
+      $("entry-form").reset(); $("form-status").textContent = "Kayıt şifrelenerek kaydedildi."; await loadEntries();
     } catch (error) { $("form-status").textContent = error.message; }
     finally { $("save").disabled = false; }
   });
@@ -119,8 +197,43 @@
     catch (error) { $("ai-status").textContent = error.message; }
     finally { $("explain").disabled = false; }
   });
+  $("backup-button").addEventListener("click", async () => {
+    $("backup-button").disabled = true;
+    try {
+      const response = await fetch("/api/backup");
+      if (!response.ok) throw new Error("Yedek oluşturulamadı.");
+      const blob = await response.blob(); const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = "openhealth-encrypted-backup.ohb"; anchor.click(); URL.revokeObjectURL(url);
+      $("vault-status").textContent = "Şifreli yedek indirildi. Güvenli bir yerde saklayın.";
+    } catch (error) { $("vault-status").textContent = error.message; }
+    finally { $("backup-button").disabled = false; }
+  });
+  $("restore-file").addEventListener("change", async () => {
+    const file = $("restore-file").files[0];
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) { $("vault-status").textContent = "Yedek dosyası 25 MB sınırını aşıyor."; $("restore-file").value = ""; return; }
+    if (!window.confirm("Geri yükleme mevcut kasanın tamamını yedekteki verilerle değiştirecek. Devam edilsin mi?")) { $("restore-file").value = ""; return; }
+    try {
+      const response = await fetch("/api/backup/restore", {method:"POST",headers:{"Content-Type":"application/octet-stream"},body:await file.arrayBuffer()});
+      if (!response.ok) { const data = await response.json(); throw new Error(data.detail || "Geri yükleme başarısız."); }
+      $("vault-status").textContent = "Yedek geri yüklendi.";
+      await loadEntries();
+    } catch (error) { $("vault-status").textContent = error.message; }
+    finally { $("restore-file").value = ""; }
+  });
+  $("password-change-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      await request("/api/auth/change-password", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({current_password:$("current-password").value,new_password:$("new-password").value})});
+      $("password-change-form").reset(); $("vault-status").textContent = "Parola değiştirildi; kayıtlar yeni anahtarla yeniden şifrelendi.";
+    } catch (error) { $("vault-status").textContent = error.message; }
+  });
+  $("logout-button").addEventListener("click", async () => {
+    try { await request("/api/auth/logout", {method:"POST"}); await refreshAuth(); }
+    catch (error) { $("vault-status").textContent = error.message; }
+  });
   request("/api/health").then(data => $("health").textContent = "● " + data.status).catch(() => $("health").textContent = "● Çevrimdışı");
-  loadEntries();
+  refreshAuth().catch(error => $("auth-status").textContent = error.message);
 })();
 </script>
 </body>
