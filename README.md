@@ -1,5 +1,7 @@
 # OpenHealth Companion
 
+[![Tests](https://github.com/yilmazkarabas2014-max/openhealth-companion/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yilmazkarabas2014-max/openhealth-companion/actions/workflows/tests.yml)
+
 **A local-first, open-source organizer for personal health notes and appointment preparation.**
 
 OpenHealth Companion helps people collect their own notes, questions, medication notes, and measurements in one place. An optional plain-language explainer can use a locally running [Ollama](https://ollama.com/) model. The application is designed to keep personal information on the user's own computer.
