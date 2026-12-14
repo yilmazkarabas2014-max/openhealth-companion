@@ -389,10 +389,15 @@ def test_restore_rejects_tampered_encrypted_entry_without_data_loss(client):
     def tamper_ciphertext(payload):
         database = application.DB_PATH.parent / "tampered.sqlite3"
         database.write_bytes(payload["database.sqlite3"])
-        with sqlite3.connect(database) as conn:
+        conn = sqlite3.connect(database)
+        try:
+            conn.execute("PRAGMA journal_mode=DELETE")
             row = conn.execute("SELECT id, ciphertext FROM entries ORDER BY id LIMIT 1").fetchone()
             altered = bytes([row[1][0] ^ 1]) + row[1][1:]
             conn.execute("UPDATE entries SET ciphertext=? WHERE id=?", (altered, row[0]))
+            conn.commit()
+        finally:
+            conn.close()
         payload["database.sqlite3"] = database.read_bytes()
         database.unlink()
 
