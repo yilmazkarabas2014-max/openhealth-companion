@@ -328,7 +328,11 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "storage": "encrypted local SQLite", "ai": "optional local Ollama"}
+    return {
+        "status": "ok",
+        "storage": "encrypted local SQLite" if _setup_complete() else "local SQLite; vault setup required",
+        "ai": "optional local Ollama",
+    }
 
 
 @app.get("/api/auth/status")
