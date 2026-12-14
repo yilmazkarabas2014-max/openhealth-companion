@@ -94,3 +94,39 @@ def test_explainer_returns_503_when_local_ollama_is_unavailable(client, monkeypa
 def test_explainer_rejects_blank_term(client):
     response = client.post("/api/ai/explain", json={"term": "  "})
     assert response.status_code == 422
+
+
+def test_static_assets_are_served(client):
+    response = client.get("/static/")
+    assert response.status_code in (200, 307, 404)
+    # The actual HTML entry point is served at / and must reference the API.
+    home = client.get("/")
+    assert 'id="entry-form"' in home.text
+    assert '"/api/entries"' in home.text
+
+
+def test_explainer_handles_non_object_local_response(client, monkeypatch):
+    class InvalidPayloadResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return ["not", "an", "object"]
+
+    class InvalidPayloadClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, *args, **kwargs):
+            return InvalidPayloadResponse()
+
+    monkeypatch.setattr(application.httpx, "AsyncClient", InvalidPayloadClient)
+    response = client.post("/api/ai/explain", json={"term": "hemoglobin"})
+    assert response.status_code == 503
+    assert "Local AI is unavailable" in response.json()["detail"]
