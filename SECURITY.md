@@ -2,32 +2,38 @@
 
 ## Scope
 
-OpenHealth Companion is an early, single-user, local-only prototype. It is not suitable for production, shared-device, or multi-user deployment, and it must not be used as a medical record system.
+OpenHealth Companion is a single-user, local-only prototype. It is not a medical device, clinical record system, or production-ready health application.
 
 ## Reporting a vulnerability
 
-Do not disclose vulnerabilities publicly before maintainers have had a chance to respond. Use GitHub's private vulnerability reporting feature if enabled, or contact the repository maintainers privately.
+Do not disclose vulnerabilities publicly before maintainers have had a chance to respond. Use GitHub's private vulnerability reporting feature if enabled, or contact the repository maintainers privately. Reports must not include real patient data.
 
-## Current safeguards
+## Implemented safeguards
 
-- The documented server command binds to loopback (127.0.0.1).
-- Requests with an Origin header that attempt API writes are restricted to the same origin.
-- Host headers are restricted to loopback names (plus the test host used by automated tests).
-- Browser security headers include a Content Security Policy, frame protection, no-sniff, and no-store.
-- SQL statements use bound parameters and user text is rendered with DOM text APIs, not HTML injection.
+- Loopback-only Host allow-list in the application middleware; the documented Uvicorn command binds to 127.0.0.1.
+- Browser-origin checks for API write requests.
+- Content Security Policy, frame protection, no-sniff, no-referrer, restrictive Permissions Policy, and no-store response headers.
+- AES-256-GCM authenticated encryption for entry kind, title, and body.
+- scrypt passphrase-based key derivation and constant-time verifier comparisons.
+- HttpOnly, SameSite=Strict session cookie; server-memory-only sessions expire after 30 minutes and are lost on process restart.
+- Login attempt throttling per client address within the running process.
+- Encrypted backup/restore with archive member allow-list, size limits, SQLite integrity check, vault verifier check, record authentication, and atomic file replacement.
+- Safe migration path from the earlier plaintext entries table during first vault setup.
+- Parameterized SQL and DOM text rendering.
 
-These safeguards reduce common browser-origin and injection risks. They do not replace authentication or operating-system security.
+## Known limitations
 
-## Important limitations
+- Entry IDs and timestamps, database structure, file size, and access patterns are not encrypted.
+- The local browser connection uses HTTP on loopback; the cookie is not marked Secure because the documented local server does not use HTTPS. Do not expose it beyond the local machine.
+- No independent penetration test, privacy assessment, regulatory assessment, or clinical safety assessment has been completed.
+- No tamper-evident audit log, multi-user model, key escrow, password recovery, secure deletion guarantee on all filesystems/SSDs, or automatic off-device backup exists.
+- Local administrators, malware running as the same OS user, memory inspection, and a compromised host can access an unlocked process.
+- Optional Ollama is a separate local service; do not expose it to untrusted networks or enter personal health details into the term explainer.
 
-- SQLite data is **not encrypted at rest**.
-- There is no application login, session management, role system, or audit trail.
-- There is no encrypted backup/restore or tested disaster-recovery process.
-- The local AI endpoint is configurable; only point it to a trusted local service. Do not expose Ollama to untrusted networks.
-- The application has not undergone an independent security or privacy assessment.
+## Safe use
 
-Do not store real or highly sensitive health information. Do not bind the development server to a public interface or expose it to an untrusted network.
-
-## Safe reports
-
-Never submit real patient data, credentials, tokens, or identifying screenshots. Include reproducible technical details using synthetic data only.
+- Use a unique passphrase of at least 14 characters and store it in a password manager.
+- Keep encrypted backups and the passphrase in separate secure locations.
+- Verify backups periodically by restoring to a separate test copy before relying on them.
+- Do not store real or highly sensitive patient information in this prototype before independent security and privacy review.
+- Never submit health records, credentials, tokens, or identifying screenshots to GitHub issues or pull requests.
