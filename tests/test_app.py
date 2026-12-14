@@ -285,3 +285,16 @@ def test_restore_rejects_non_object_manifest(client):
         archive.writestr("database.sqlite3", b"not a database")
     response = client.post("/api/backup/restore", content=payload.getvalue(), headers={"Content-Type": "application/octet-stream"})
     assert response.status_code == 400
+
+
+def test_backup_refuses_to_exceed_prototype_size_limit(client, monkeypatch):
+    client.post("/api/entries", json={"kind": "note", "title": "test", "body": "test"})
+    monkeypatch.setattr(application, "MAX_BACKUP_BYTES", 128)
+    response = client.get("/api/backup")
+    assert response.status_code == 413
+
+
+def test_session_expires_and_requires_unlock_again(client, monkeypatch):
+    monkeypatch.setattr(application.time, "monotonic", lambda: 10**9)
+    response = client.get("/api/entries")
+    assert response.status_code == 401
