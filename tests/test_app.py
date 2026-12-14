@@ -97,8 +97,8 @@ def test_explainer_rejects_blank_term(client):
 
 
 def test_static_assets_are_served(client):
-    response = client.get("/static/")
-    assert response.status_code in (200, 307, 404)
+    response = client.get("/static/not-a-real-asset.js")
+    assert response.status_code == 404
     # The actual HTML entry point is served at / and must reference the API.
     home = client.get("/")
     assert 'id="entry-form"' in home.text
