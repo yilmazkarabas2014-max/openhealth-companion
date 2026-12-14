@@ -11,7 +11,7 @@ from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field, field_validator
@@ -125,7 +125,7 @@ async def same_origin_api_writes(request: Request, call_next):
         if origin:
             parsed = urlsplit(origin)
             if parsed.scheme not in {"http", "https"} or parsed.netloc.lower() != request.headers.get("host", "").lower():
-                raise HTTPException(status_code=403, detail="Cross-origin API writes are not allowed.")
+                return JSONResponse(status_code=403, content={"detail": "Cross-origin API writes are not allowed."})
     return await call_next(request)
 
 
