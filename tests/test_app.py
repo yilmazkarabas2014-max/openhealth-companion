@@ -427,5 +427,6 @@ def test_restore_rejects_duplicate_archive_members_without_losing_current_data(c
     with zipfile.ZipFile(io.BytesIO(backup)) as source, zipfile.ZipFile(output, "w") as target:
         for name in source.namelist():
             target.writestr(name, source.read(name))
-        target.writestr("manifest.json", b"{}")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            target.writestr("manifest.json", b"{}")
     _assert_restore_rejected_without_data_loss(client, output.getvalue())
