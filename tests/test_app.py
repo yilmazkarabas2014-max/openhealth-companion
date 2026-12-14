@@ -262,3 +262,26 @@ def test_rejects_short_setup_password(tmp_path, monkeypatch):
     with TestClient(application.app) as setup_client:
         response = setup_client.post("/api/auth/setup", json={"password": "too-short"})
         assert response.status_code == 422
+
+
+def test_rejects_non_loopback_network_clients(tmp_path, monkeypatch):
+    monkeypatch.setattr(application, "DB_PATH", tmp_path / "network.sqlite3")
+    with TestClient(application.app, client=("203.0.113.10", 1234)) as remote_client:
+        response = remote_client.get("/api/health")
+        assert response.status_code == 403
+
+
+def test_rejects_non_local_ollama_endpoint(client, monkeypatch):
+    monkeypatch.setattr(application, "OLLAMA_URL", "https://example.invalid")
+    response = client.post("/api/ai/explain", json={"term": "hemoglobin"})
+    assert response.status_code == 503
+    assert "loopback" in response.json()["detail"]
+
+
+def test_restore_rejects_non_object_manifest(client):
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        archive.writestr("manifest.json", json.dumps(["not", "an", "object"]))
+        archive.writestr("database.sqlite3", b"not a database")
+    response = client.post("/api/backup/restore", content=payload.getvalue(), headers={"Content-Type": "application/octet-stream"})
+    assert response.status_code == 400
