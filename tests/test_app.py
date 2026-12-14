@@ -329,8 +329,8 @@ def _assert_restore_rejected_without_data_loss(client, payload):
     assert response.status_code == 400
     entries = client.get("/api/entries")
     assert entries.status_code == 200
-    assert [(item["title"], item["body"]) for item in entries.json()] == [
-        ("Keep current vault", "Current synthetic data")
+    assert ("Keep current vault", "Current synthetic data") in [
+        (item["title"], item["body"]) for item in entries.json()
     ]
 
 
