@@ -173,9 +173,17 @@ async def explain_term(payload: ExplainRequest):
                 json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False},
             )
             result.raise_for_status()
-            answer = result.json().get("response", "").strip()
+            data = result.json()
+            if not isinstance(data, dict):
+                raise ValueError("Invalid local model response")
+            raw_answer = data.get("response")
+            if not isinstance(raw_answer, str):
+                raise ValueError("Missing local model response")
+            answer = raw_answer.strip()
             if not answer:
                 raise ValueError("Empty response")
+            # Bound the response size before returning it to the browser.
+            answer = answer[:6000]
     except (httpx.HTTPError, ValueError, KeyError):
         raise HTTPException(
             status_code=503,
