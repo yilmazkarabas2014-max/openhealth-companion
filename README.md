@@ -91,6 +91,8 @@ Do not use this prototype for clinical decisions, emergency care, shared devices
 - [User guide](docs/USER_GUIDE.md) — Windows setup, vault use, backup/restore, and troubleshooting.
 - [Release checklist](docs/RELEASING.md) — release verification and publication steps.
 - [Screenshots](screenshots/README.md) — genuine desktop and mobile UI captures from the Windows test run.
+- [Changelog](CHANGELOG.md) — notable repository changes and prototype milestones.
+- [Validation record](docs/VALIDATION.md) — automated and Windows validation evidence.
 - [Citation metadata](CITATION.cff) — citation information for research and software reuse.
 
 ## Contributing
