@@ -93,6 +93,7 @@ Do not use this prototype for clinical decisions, emergency care, shared devices
 - [Screenshots](screenshots/README.md) — genuine desktop and mobile UI captures from the Windows test run.
 - [Changelog](CHANGELOG.md) — notable repository changes and prototype milestones.
 - [Validation record](docs/VALIDATION.md) — automated and Windows validation evidence.
+- [Independent review packet](docs/INDEPENDENT_REVIEW_PACKET.md) — scope and evidence required before production consideration.
 - [Citation metadata](CITATION.cff) — citation information for research and software reuse.
 
 ## Contributing
