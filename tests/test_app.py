@@ -306,3 +306,121 @@ def test_health_reports_vault_setup_required_before_setup(tmp_path, monkeypatch)
         response = unconfigured_client.get("/api/health")
         assert response.status_code == 200
         assert response.json()["storage"] == "local SQLite; vault setup required"
+
+
+def _rewrite_backup(backup_bytes, transform):
+    source = zipfile.ZipFile(io.BytesIO(backup_bytes))
+    payload = {name: source.read(name) for name in source.namelist()}
+    source.close()
+    transform(payload)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, content in payload.items():
+            archive.writestr(name, content)
+    return output.getvalue()
+
+
+def _assert_restore_rejected_without_data_loss(client, payload):
+    response = client.post(
+        "/api/backup/restore",
+        content=payload,
+        headers={"Content-Type": "application/octet-stream"},
+    )
+    assert response.status_code == 400
+    entries = client.get("/api/entries")
+    assert entries.status_code == 200
+    assert [(item["title"], item["body"]) for item in entries.json()] == [
+        ("Keep current vault", "Current synthetic data")
+    ]
+
+
+def test_restore_rejects_empty_upload_without_losing_current_data(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+    _assert_restore_rejected_without_data_loss(client, b"")
+
+
+def test_restore_rejects_missing_archive_member_without_losing_current_data(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+    backup = client.get("/api/backup").content
+
+    def remove_database(payload):
+        payload.pop("database.sqlite3")
+
+    _assert_restore_rejected_without_data_loss(client, _rewrite_backup(backup, remove_database))
+
+
+def test_restore_rejects_unexpected_archive_member_without_losing_current_data(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+    backup = client.get("/api/backup").content
+
+    def add_unexpected_file(payload):
+        payload["unexpected.txt"] = b"unexpected"
+
+    _assert_restore_rejected_without_data_loss(client, _rewrite_backup(backup, add_unexpected_file))
+
+
+def test_restore_rejects_valid_zip_with_invalid_sqlite_without_data_loss(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+    backup = client.get("/api/backup").content
+
+    def corrupt_database(payload):
+        payload["database.sqlite3"] = b"this is not a SQLite database"
+
+    _assert_restore_rejected_without_data_loss(client, _rewrite_backup(backup, corrupt_database))
+
+
+def test_restore_rejects_tampered_encrypted_entry_without_data_loss(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Backup entry", "body": "Encrypted backup data"
+    })
+    backup = client.get("/api/backup").content
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+
+    def tamper_ciphertext(payload):
+        database = application.DB_PATH.parent / "tampered.sqlite3"
+        database.write_bytes(payload["database.sqlite3"])
+        with sqlite3.connect(database) as conn:
+            row = conn.execute("SELECT id, ciphertext FROM entries ORDER BY id LIMIT 1").fetchone()
+            altered = bytes([row[1][0] ^ 1]) + row[1][1:]
+            conn.execute("UPDATE entries SET ciphertext=? WHERE id=?", (altered, row[0]))
+        payload["database.sqlite3"] = database.read_bytes()
+        database.unlink()
+
+    _assert_restore_rejected_without_data_loss(client, _rewrite_backup(backup, tamper_ciphertext))
+
+
+def test_restore_rejects_unsupported_manifest_version_without_losing_current_data(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+    backup = client.get("/api/backup").content
+
+    def change_version(payload):
+        manifest = json.loads(payload["manifest.json"])
+        manifest["version"] = 999
+        payload["manifest.json"] = json.dumps(manifest).encode()
+
+    _assert_restore_rejected_without_data_loss(client, _rewrite_backup(backup, change_version))
+
+
+def test_restore_rejects_duplicate_archive_members_without_losing_current_data(client):
+    client.post("/api/entries", json={
+        "kind": "note", "title": "Keep current vault", "body": "Current synthetic data"
+    })
+    backup = client.get("/api/backup").content
+    output = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(backup)) as source, zipfile.ZipFile(output, "w") as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+        target.writestr("manifest.json", b"{}")
+    _assert_restore_rejected_without_data_loss(client, output.getvalue())
