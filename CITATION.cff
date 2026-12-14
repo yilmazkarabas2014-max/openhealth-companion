@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use OpenHealth Companion in research or software work, please cite this project."
+type: software
+title: "OpenHealth Companion"
+authors:
+  - family-names: "Karabas"
+    given-names: "Yilmaz"
+repository-code: "https://github.com/yilmazkarabas2014-max/openhealth-companion"
+url: "https://github.com/yilmazkarabas2014-max/openhealth-companion"
+license: MIT
+keywords:
+  - personal health information
+  - local-first
+  - privacy
+  - open source
+abstract: "A local-first prototype for organizing personal health notes and preparing questions for clinician appointments. It is not a medical device."
