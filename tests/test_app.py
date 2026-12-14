@@ -298,3 +298,11 @@ def test_session_expires_and_requires_unlock_again(client, monkeypatch):
     monkeypatch.setattr(application.time, "monotonic", lambda: 10**9)
     response = client.get("/api/entries")
     assert response.status_code == 401
+
+
+def test_health_reports_vault_setup_required_before_setup(tmp_path, monkeypatch):
+    monkeypatch.setattr(application, "DB_PATH", tmp_path / "unconfigured.sqlite3")
+    with TestClient(application.app) as unconfigured_client:
+        response = unconfigured_client.get("/api/health")
+        assert response.status_code == 200
+        assert response.json()["storage"] == "local SQLite; vault setup required"
