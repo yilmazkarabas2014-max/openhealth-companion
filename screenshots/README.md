@@ -1,14 +1,9 @@
 # Screenshots
 
-No screenshots are included yet. Do not add mockups or generated images that could be mistaken for the running application.
+These screenshots were captured from the running application on Windows with Python 3.12.10, using synthetic demonstration content only.
 
-When genuine screenshots are captured from a local test run:
+- [Vault setup](01-vault-setup.png)
+- [Dashboard — desktop](02-dashboard-desktop.png)
+- [Dashboard — mobile](03-dashboard-mobile.png)
 
-1. Use synthetic demonstration content only.
-2. Capture the application window, not the entire desktop.
-3. Remove browser tabs, profile names, file paths, notifications, and unrelated windows.
-4. Inspect every image at full resolution for personal or health information.
-5. Add optimized PNG or WebP files here and link them from the README.
-6. State the application version and platform used to capture them.
-
-Screenshots are documentation, not evidence of independent security or clinical review.
+The captures are genuine application screenshots, not mockups or generated illustrations. They document the prototype UI and do not constitute independent security, privacy, or clinical review.
