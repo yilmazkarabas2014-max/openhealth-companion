@@ -125,6 +125,7 @@ def _get_meta(conn: sqlite3.Connection, key: str) -> str | None:
 
 
 def _migrate_legacy_entries(conn: sqlite3.Connection, key: bytes) -> None:
+    conn.execute("PRAGMA secure_delete=ON")
     columns = _table_columns(conn, "entries")
     if not columns:
         _create_encrypted_entries(conn)
@@ -208,6 +209,15 @@ def _create_vault(password: str) -> bytes:
         _set_meta(conn, "password_salt", salt.hex())
         _set_meta(conn, "password_verifier", _verifier(key))
         _set_meta(conn, "crypto_version", "1")
+    # Remove remnants of pre-encryption plaintext rows from WAL and free pages.
+    with DB_LOCK:
+        maintenance = sqlite3.connect(DB_PATH, timeout=10)
+        try:
+            maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            maintenance.execute("VACUUM")
+            maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            maintenance.close()
     return key
 
 
