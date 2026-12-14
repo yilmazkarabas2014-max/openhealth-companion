@@ -21,6 +21,73 @@
     .explanation{white-space:pre-wrap;background:#0d1b18;border-radius:10px;padding:12px;margin-top:12px}.footer{margin-top:20px;color:var(--muted);font-size:.85rem}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar button{font-size:.9rem}
     details{margin-top:14px}summary{cursor:pointer;color:var(--accent)}.auth{max-width:520px;margin:32px auto}.hidden{display:none!important}
     @media(max-width:760px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}main{margin-top:24px}}
+
+    /* Visual refinement: clearer hierarchy, calmer contrast, and accessible focus states. */
+    :root{
+      --bg:#081310;--panel:#10221d;--panel2:#18332a;--line:#294b3e;
+      --text:#f1f7f3;--muted:#a8beb2;--accent:#8be0b7;--danger:#ffaaa0;
+      --surface:#0c1b16;--glow:#8be0b71c;
+    }
+    body{
+      min-height:100vh;letter-spacing:.005em;
+      background:
+        radial-gradient(ellipse 70% 45% at 50% -10%,#285443 0%,transparent 72%),
+        radial-gradient(ellipse 35% 35% at 100% 45%,#15372b66 0%,transparent 80%),
+        linear-gradient(145deg,#081310 0%,#0b1915 55%,#091410 100%);
+    }
+    main{width:min(1120px,calc(100% - 40px));margin:48px auto 80px}
+    .top{align-items:center;margin-bottom:30px}
+    .tag{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:750;letter-spacing:.13em}
+    .tag:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px #8be0b7aa}
+    h1{letter-spacing:-.045em;font-weight:760}
+    h2{letter-spacing:-.02em;font-size:1.18rem;font-weight:720}
+    .notice{border-color:#79623a;background:linear-gradient(110deg,#302819,#292417);box-shadow:0 8px 28px #0002}
+    .panel{
+      background:linear-gradient(145deg,rgba(19,42,33,.97),rgba(13,29,23,.97));
+      border:1px solid #315343;border-radius:19px;padding:24px;
+      box-shadow:0 18px 48px #0003,inset 0 1px #ffffff08;
+      transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+    }
+    .grid{gap:20px}
+    input,select,textarea{
+      border:1px solid #315244;background:#091712;border-radius:11px;padding:12px 14px;
+      transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+    }
+    input:hover,select:hover,textarea:hover{border-color:#527b67}
+    input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{
+      outline:3px solid #8be0b766;outline-offset:2px;border-color:var(--accent);
+    }
+    input::placeholder,textarea::placeholder{color:#718b7d}
+    label{font-weight:560}
+    button{border-radius:11px;padding:11px 17px;box-shadow:0 5px 16px #0002;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+    button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 8px 20px #0003}
+    button:active:not(:disabled){transform:translateY(0)}
+    .secondary{background:linear-gradient(135deg,#1c3a2e,#173126);border-color:#3a5d4b}
+    .danger{box-shadow:none}
+    .entry{background:linear-gradient(120deg,#0b1b15,#0e2119);border-color:#294638;padding:16px;border-radius:13px}
+    .entry:hover{border-color:#4c8066}
+    .kind{font-weight:750;letter-spacing:.04em}
+    .empty{background:#0a1913;border-color:#365444;border-radius:13px}
+    .auth{padding:30px}
+    .status{font-size:.92rem}
+    .footer{border-top:1px solid #294438;padding-top:18px;line-height:1.7}
+    details{padding-top:2px}
+    summary{font-weight:650}
+    #health{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #315343;border-radius:999px;background:#10241c;color:var(--accent);white-space:nowrap}
+    #health::first-letter{font-size:.8rem}
+    #app-content>.toolbar{padding:12px 14px;border:1px solid #294638;border-radius:15px;background:#0c1b16aa}
+    #explanation{border:1px solid #315343;line-height:1.75}
+    @media(max-width:760px){
+      main{width:min(100% - 24px,620px);margin:24px auto 48px}
+      .panel{padding:19px;border-radius:16px}
+      .auth{padding:22px}
+      .top{gap:10px}
+      #app-content>.toolbar{justify-content:flex-start!important}
+      #app-content>.toolbar button,#app-content>.toolbar label{flex:1;text-align:center}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+    }
   </style>
 </head>
 <body>
